@@ -10,7 +10,18 @@ jobs:
   build:
     strategy:
       matrix:
-        target_arch: [i686, x86_64, aarch64, loongarch64, riscv64, m68k, arm, mips, mips64, powerpc, sh, riscv32]
+        - { target_arch: i686, target_triplet: i686-elf }
+        - { target_arch: x86_64, target_triplet: x86_64-elf }
+        - { target_arch: aarch64, target_triplet: aarch64-elf }
+        - { target_arch: loongarch64, target_triplet: loongarch64-elf }
+        - { target_arch: riscv64, target_triplet: riscv64-elf }
+        - { target_arch: m68k, target_triplet: m68k-elf }
+        - { target_arch: arm, target_triplet: arm-none-eabi }
+        - { target_arch: mips, target_triplet: mips-elf }
+        - { target_arch: mips64, target_triplet: mips64-elf }
+        - { target_arch: powerpc, target_triplet: powerpc-eabi }
+        - { target_arch: sh, target_triplet: sh-elf }
+        - { target_arch: riscv32, target_triplet: riscv32-elf }
 
     runs-on: ubuntu-latest
     container: archlinux:latest
@@ -27,15 +38,15 @@ jobs:
 
       - name: Build toolchain
         run: |
-          TARGET="${{matrix.target_arch}}-elf" ./make_toolchain.sh
+          TARGET="${{matrix.target_triplet}}" ./make_toolchain.sh
 
       - name: Move headers
         run: |
           mkdir -p ${{matrix.target_arch}}
           rm -rf ${{matrix.target_arch}}/include
           mv toolchain/output/include/c++/* ${{matrix.target_arch}}/include
-          cp -rp ${{matrix.target_arch}}/include/${{matrix.target_arch}}-elf/* ${{matrix.target_arch}}/include/
-          rm -rf ${{matrix.target_arch}}/include/${{matrix.target_arch}}-elf
+          cp -rp ${{matrix.target_arch}}/include/${{matrix.target_triplet}}/* ${{matrix.target_arch}}/include/
+          rm -rf ${{matrix.target_arch}}/include/${{matrix.target_triplet}}
           for f in patches/*; do \
             ( cd ${{matrix.target_arch}} && patch -p0 <../$f && find . -name '*.orig' -delete ); \
           done
