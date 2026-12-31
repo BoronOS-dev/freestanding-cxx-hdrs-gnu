@@ -10,18 +10,19 @@ jobs:
   build:
     strategy:
       matrix:
-        - { target_arch: i686, target_triplet: i686-elf }
-        - { target_arch: x86_64, target_triplet: x86_64-elf }
-        - { target_arch: aarch64, target_triplet: aarch64-elf }
-        - { target_arch: loongarch64, target_triplet: loongarch64-elf }
-        - { target_arch: riscv64, target_triplet: riscv64-elf }
-        - { target_arch: m68k, target_triplet: m68k-elf }
-        - { target_arch: arm, target_triplet: arm-none-eabi }
-        - { target_arch: mips, target_triplet: mips-elf }
-        - { target_arch: mips64, target_triplet: mips64-elf }
-        - { target_arch: powerpc, target_triplet: powerpc-eabi }
-        - { target_arch: sh, target_triplet: sh-elf }
-        - { target_arch: riscv32, target_triplet: riscv32-elf }
+        include:
+          - { target_arch: i686, target_triplet: i686-elf }
+          - { target_arch: x86_64, target_triplet: x86_64-elf }
+          - { target_arch: aarch64, target_triplet: aarch64-elf }
+          - { target_arch: loongarch64, target_triplet: loongarch64-elf }
+          - { target_arch: riscv64, target_triplet: riscv64-elf }
+          - { target_arch: m68k, target_triplet: m68k-elf }
+          - { target_arch: arm, target_triplet: arm-none-eabi }
+          - { target_arch: mips, target_triplet: mips-elf }
+          - { target_arch: mips64, target_triplet: mips64-elf }
+          - { target_arch: powerpc, target_triplet: powerpc-eabi }
+          - { target_arch: sh, target_triplet: sh-elf }
+          - { target_arch: riscv32, target_triplet: riscv32-elf }
 
     runs-on: ubuntu-latest
     container: archlinux:latest
