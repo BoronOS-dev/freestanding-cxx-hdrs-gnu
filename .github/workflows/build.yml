@@ -10,7 +10,7 @@ jobs:
   build:
     strategy:
       matrix:
-        target_arch: [i686, x86_64, aarch64, loongarch64, riscv64, m68k]
+        target_arch: [i686, x86_64, aarch64, loongarch64, riscv64, m68k, arm, mips, mips64, powerpc, powerpc64, sh, riscv32]
 
     runs-on: ubuntu-latest
     container: archlinux:latest
@@ -42,9 +42,9 @@ jobs:
 
       - name: Push
         run: |
-          git config user.name 'mintsuki'
-          git config user.email 'mintsuki@users.noreply.github.com'
-          git remote set-url origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/osdev0/freestanding-cxx-hdrs-gnu.git
+          git config user.name "iProgramInCpp's Bot"
+          git config user.email 'iprogramincpp@gmail.com'
+          git remote set-url origin https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/BoronOS-dev/freestanding-cxx-hdrs-gnu.git
           while true; do \
             git pull --all; \
             git add ${{matrix.target_arch}}; \
