@@ -15,11 +15,12 @@ if [ -z "$TARGET" ]; then
 fi
 
 if [ -z "$BINUTILSVERSION" ]; then
-    BINUTILSVERSION=2.47
+    BINUTILSVERSION=2.45
 fi
 
+# see the freestanding-c-hdrs-gnu repo for the reason for the downgrade.
 if [ -z "$GCCVERSION" ]; then
-    GCCVERSION=16.2.0
+    GCCVERSION=14.3.0
 fi
 
 if command -v gmake; then
