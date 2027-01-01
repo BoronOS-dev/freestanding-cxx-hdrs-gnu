@@ -1,6 +1,6 @@
 // nonstandard construct and destroy functions -*- C++ -*-
 
-// Copyright (C) 2001-2026 Free Software Foundation, Inc.
+// Copyright (C) 2001-2024 Free Software Foundation, Inc.
 //
 // This file is part of the GNU ISO C++ Library.  This library is free
 // software; you can redistribute it and/or modify it under the
@@ -82,7 +82,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       if constexpr (__cplusplus > 201703L && is_array_v<_Tp>)
 	{
 	  for (auto& __x : *__location)
-	    std::destroy_at(std::addressof(__x));
+	    std::destroy_at(std::__addressof(__x));
 	}
       else
 	__location->~_Tp();
@@ -90,25 +90,11 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 
 #if __cpp_constexpr_dynamic_alloc // >= C++20
   template<typename _Tp, typename... _Args>
-    requires (!is_unbounded_array_v<_Tp>)
-      && requires { ::new((void*)0) _Tp(std::declval<_Args>()...); }
-    constexpr _Tp*
+    constexpr auto
     construct_at(_Tp* __location, _Args&&... __args)
     noexcept(noexcept(::new((void*)0) _Tp(std::declval<_Args>()...)))
-    {
-      void* __loc = __location;
-      // _GLIBCXX_RESOLVE_LIB_DEFECTS
-      // 3436. std::construct_at should support arrays
-      if constexpr (is_array_v<_Tp>)
-	{
-	  static_assert(sizeof...(_Args) == 0, "std::construct_at for array "
-		       "types must not use any arguments to initialize the "
-		       "array");
-	  return ::new(__loc) _Tp[1]();
-	}
-      else
-	return ::new(__loc) _Tp(std::forward<_Args>(__args)...);
-    }
+    -> decltype(::new((void*)0) _Tp(std::declval<_Args>()...))
+    { return ::new((void*)__location) _Tp(std::forward<_Args>(__args)...); }
 #endif // C++20
 #endif// C++17
 
@@ -123,14 +109,14 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     _Construct(_Tp* __p, _Args&&... __args)
     {
 #if __cpp_constexpr_dynamic_alloc // >= C++20
-      if (std::is_constant_evaluated())
+      if (std::__is_constant_evaluated())
 	{
 	  // Allow std::_Construct to be used in constant expressions.
 	  std::construct_at(__p, std::forward<_Args>(__args)...);
 	  return;
 	}
 #endif
-      ::new(static_cast<void*>(__p)) _Tp(std::forward<_Args>(__args)...);
+      ::new((void*)__p) _Tp(std::forward<_Args>(__args)...);
     }
 #else
   template<typename _T1, typename _T2>
@@ -144,10 +130,9 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 #endif
 
   template<typename _T1>
-    _GLIBCXX26_CONSTEXPR
     inline void
     _Construct_novalue(_T1* __p)
-    { ::new(static_cast<void*>(__p)) _T1; }
+    { ::new((void*)__p) _T1; }
 
   template<typename _ForwardIterator>
     _GLIBCXX20_CONSTEXPR void
@@ -167,10 +152,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 #endif
     }
 
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wc++17-extensions" // for if-constexpr
-
-#if __cplusplus < 201103L
   template<bool>
     struct _Destroy_aux
     {
@@ -181,15 +162,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	  for (; __first != __last; ++__first)
 	    std::_Destroy(std::__addressof(*__first));
 	}
-
-      template<typename _ForwardIterator, typename _Size>
-	static _GLIBCXX20_CONSTEXPR _ForwardIterator
-	__destroy_n(_ForwardIterator __first, _Size __count)
-	{
-	  for (; __count > 0; (void)++__first, --__count)
-	    std::_Destroy(std::__addressof(*__first));
-	  return __first;
-	}
     };
 
   template<>
@@ -198,16 +170,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       template<typename _ForwardIterator>
         static void
         __destroy(_ForwardIterator, _ForwardIterator) { }
-
-      template<typename _ForwardIterator, typename _Size>
-	static _ForwardIterator
-	__destroy_n(_ForwardIterator __first, _Size __count)
-	{
-	  std::advance(__first, __count);
-	  return __first;
-	}
     };
-#endif
 
   /**
    * Destroy a range of objects.  If the value_type of the object has
@@ -221,19 +184,42 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       typedef typename iterator_traits<_ForwardIterator>::value_type
                        _Value_type;
 #if __cplusplus >= 201103L
-      if constexpr (!is_trivially_destructible<_Value_type>::value)
-	for (; __first != __last; ++__first)
-	  std::_Destroy(std::addressof(*__first));
-#if __cpp_constexpr_dynamic_alloc // >= C++20
-      else if (std::is_constant_evaluated())
-	for (; __first != __last; ++__first)
-	  std::destroy_at(std::addressof(*__first));
+      // A deleted destructor is trivial, this ensures we reject such types:
+      static_assert(is_destructible<_Value_type>::value,
+		    "value type is destructible");
 #endif
-#else
+#if __cpp_constexpr_dynamic_alloc // >= C++20
+      if (std::__is_constant_evaluated())
+	return std::_Destroy_aux<false>::__destroy(__first, __last);
+#endif
       std::_Destroy_aux<__has_trivial_destructor(_Value_type)>::
 	__destroy(__first, __last);
-#endif
     }
+
+  template<bool>
+    struct _Destroy_n_aux
+    {
+      template<typename _ForwardIterator, typename _Size>
+	static _GLIBCXX20_CONSTEXPR _ForwardIterator
+	__destroy_n(_ForwardIterator __first, _Size __count)
+	{
+	  for (; __count > 0; (void)++__first, --__count)
+	    std::_Destroy(std::__addressof(*__first));
+	  return __first;
+	}
+    };
+
+  template<>
+    struct _Destroy_n_aux<true>
+    {
+      template<typename _ForwardIterator, typename _Size>
+        static _ForwardIterator
+        __destroy_n(_ForwardIterator __first, _Size __count)
+	{
+	  std::advance(__first, __count);
+	  return __first;
+	}
+    };
 
   /**
    * Destroy a range of objects.  If the value_type of the object has
@@ -247,23 +233,17 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       typedef typename iterator_traits<_ForwardIterator>::value_type
                        _Value_type;
 #if __cplusplus >= 201103L
-      if constexpr (!is_trivially_destructible<_Value_type>::value)
-	for (; __count > 0; (void)++__first, --__count)
-	  std::_Destroy(std::addressof(*__first));
+      // A deleted destructor is trivial, this ensures we reject such types:
+      static_assert(is_destructible<_Value_type>::value,
+		    "value type is destructible");
+#endif
 #if __cpp_constexpr_dynamic_alloc // >= C++20
-      else if (std::is_constant_evaluated())
-	for (; __count > 0; (void)++__first, --__count)
-	  std::destroy_at(std::addressof(*__first));
+      if (std::__is_constant_evaluated())
+	return std::_Destroy_n_aux<false>::__destroy_n(__first, __count);
 #endif
-      else
-	std::advance(__first, __count);
-      return __first;
-#else
-      return std::_Destroy_aux<__has_trivial_destructor(_Value_type)>::
+      return std::_Destroy_n_aux<__has_trivial_destructor(_Value_type)>::
 	__destroy_n(__first, __count);
-#endif
     }
-#pragma GCC diagnostic pop
 
 #if __glibcxx_raw_memory_algorithms // >= C++17
   template <typename _ForwardIterator>
@@ -280,129 +260,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       return std::_Destroy_n(__first, __count);
     }
 #endif // C++17
-
-#if __glibcxx_start_lifetime_as >= 202207L // C++ >= 23
-  template<typename _Tp>
-    [[__gnu__::__always_inline__]]
-    inline _Tp*
-    start_lifetime_as(void* __p) noexcept
-    {
-#if __glibcxx_is_implicit_lifetime >= 202302L
-      static_assert(is_implicit_lifetime_v<_Tp>);
-#endif
-      auto __q = reinterpret_cast<_Tp*>(__p);
-      __asm__ __volatile__("" : "=g" (__q), "=m" (*__q)
-			   : "0" (__q), "m" (*__q));
-      return __q;
-    }
-
-  template<typename _Tp>
-    [[__gnu__::__always_inline__]]
-    inline const _Tp*
-    start_lifetime_as(const void* __p) noexcept
-    {
-#if __glibcxx_is_implicit_lifetime >= 202302L
-      static_assert(is_implicit_lifetime_v<_Tp>);
-#endif
-      auto __q = reinterpret_cast<const _Tp*>(__p);
-      auto __r = reinterpret_cast<_Tp*>(const_cast<void*>(__p));
-      __asm__ __volatile__("" : "=g" (__q), "=m" (*__r)
-			   : "0" (__q), "m" (*__q));
-      return __q;
-    }
-
-  template<typename _Tp>
-    [[__gnu__::__always_inline__]]
-    inline volatile _Tp*
-    start_lifetime_as(volatile void* __p) noexcept
-    {
-#if __glibcxx_is_implicit_lifetime >= 202302L
-      static_assert(is_implicit_lifetime_v<_Tp>);
-#endif
-      auto __q = reinterpret_cast<volatile _Tp*>(__p);
-      auto __r = reinterpret_cast<_Tp*>(const_cast<void*>(__p));
-      __asm__ __volatile__("" : "=g" (__q), "=m" (*__r)
-			   : "0" (__q), "m" (*__q));
-      return __q;
-    }
-
-  template<typename _Tp>
-    [[__gnu__::__always_inline__]]
-    inline const volatile _Tp*
-    start_lifetime_as(const volatile void* __p) noexcept
-    {
-#if __glibcxx_is_implicit_lifetime >= 202302L
-      static_assert(is_implicit_lifetime_v<_Tp>);
-#endif
-      auto __q = reinterpret_cast<const volatile _Tp*>(__p);
-      auto __r = reinterpret_cast<_Tp*>(const_cast<void*>(__p));
-      __asm__ __volatile__("" : "=g" (__q), "=m" (*__r)
-			   : "0" (__q), "m" (*__q));
-      return __q;
-    }
-
-  template<typename _Tp>
-    [[__gnu__::__always_inline__]]
-    inline _Tp*
-    start_lifetime_as_array(void* __p, size_t __n) noexcept
-    {
-      auto __q = reinterpret_cast<_Tp*>(__p);
-      if (!__n)
-	return __q;
-      auto __r = (__extension__ reinterpret_cast<_Tp(*)[__n]>(__p));
-      __asm__ __volatile__("" : "=g" (__q), "=m" (*__r)
-			   : "0" (__q), "m" (*__r));
-      return __q;
-    }
-
-  template<typename _Tp>
-    [[__gnu__::__always_inline__]]
-    inline const _Tp*
-    start_lifetime_as_array(const void* __p, size_t __n) noexcept
-    {
-      auto __q = reinterpret_cast<const _Tp*>(__p);
-      if (!__n)
-	return __q;
-      auto __r = (__extension__ reinterpret_cast<const _Tp(*)[__n]>(__p));
-      auto __s = (__extension__
-		  reinterpret_cast<_Tp(*)[__n]>(const_cast<void*>(__p)));
-      __asm__ __volatile__("" : "=g" (__q), "=m" (*__s)
-			   : "0" (__q), "m" (*__r));
-      return __q;
-    }
-
-  template<typename _Tp>
-    [[__gnu__::__always_inline__]]
-    inline volatile _Tp*
-    start_lifetime_as_array(volatile void* __p, size_t __n) noexcept
-    {
-      auto __q = reinterpret_cast<volatile _Tp*>(__p);
-      if (!__n)
-	return __q;
-      auto __r = (__extension__ reinterpret_cast<volatile _Tp(*)[__n]>(__p));
-      auto __s = (__extension__
-		  reinterpret_cast<_Tp(*)[__n]>(const_cast<void*>(__p)));
-      __asm__ __volatile__("" : "=g" (__q), "=m" (*__s)
-			   : "0" (__q), "m" (*__r));
-      return __q;
-    }
-
-  template<typename _Tp>
-    [[__gnu__::__always_inline__]]
-    inline const volatile _Tp*
-    start_lifetime_as_array(const volatile void* __p, size_t __n) noexcept
-    {
-      auto __q = reinterpret_cast<const volatile _Tp*>(__p);
-      if (!__n)
-	return __q;
-      auto __r = (__extension__ reinterpret_cast<const volatile _Tp(*)[__n]>(__p));
-      auto __s = (__extension__
-		  reinterpret_cast<_Tp(*)[__n]>(const_cast<void*>(__p)));
-      __asm__ __volatile__("" : "=g" (__q), "=m" (*__s)
-			   : "0" (__q), "m" (*__r));
-      return __q;
-    }
-#endif // C++23
 
 _GLIBCXX_END_NAMESPACE_VERSION
 } // namespace std

@@ -1,6 +1,6 @@
 // Iterators -*- C++ -*-
 
-// Copyright (C) 2001-2026 Free Software Foundation, Inc.
+// Copyright (C) 2001-2024 Free Software Foundation, Inc.
 //
 // This file is part of the GNU ISO C++ Library.  This library is free
 // software; you can redistribute it and/or modify it under the
@@ -91,8 +91,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
    * @{
    */
 
-#ifdef __glibcxx_concepts
-  /// @cond undocumented
+#if __glibcxx_concepts
   namespace __detail
   {
     // Weaken iterator_category _Cat to _Limit if it is derived from that,
@@ -101,7 +100,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       using __clamp_iter_cat
 	= __conditional_t<derived_from<_Cat, _Limit>, _Limit, _Otherwise>;
   }
-  /// @endcond
 #endif
 
 // Ignore warnings about std::iterator.
@@ -138,7 +136,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       template<typename _Iter>
 	friend class reverse_iterator;
 
-#ifdef __glibcxx_concepts
+#if __glibcxx_concepts
       // _GLIBCXX_RESOLVE_LIB_DEFECTS
       // 3435. three_way_comparable_with<reverse_iterator<int*>, [...]>
       template<typename _Iter>
@@ -154,7 +152,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     public:
       typedef _Iterator					iterator_type;
       typedef typename __traits_type::pointer		pointer;
-#ifndef __glibcxx_concepts
+#if ! __glibcxx_concepts
       typedef typename __traits_type::difference_type	difference_type;
       typedef typename __traits_type::reference		reference;
 #else
@@ -210,7 +208,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
        *  underlying %iterator can be converted to the type of @c current.
       */
       template<typename _Iter>
-#ifdef __glibcxx_concepts
+#if __glibcxx_concepts
 	requires __convertible<_Iter>
 #endif
 	_GLIBCXX17_CONSTEXPR
@@ -221,10 +219,10 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 
 #if __cplusplus >= 201103L
       template<typename _Iter>
-# ifdef __glibcxx_concepts
+#if __glibcxx_concepts
 	requires __convertible<_Iter>
 	  && assignable_from<_Iterator&, const _Iter&>
-# endif
+#endif
 	_GLIBCXX17_CONSTEXPR
 	reverse_iterator&
 	operator=(const reverse_iterator<_Iter>& __x)
@@ -233,7 +231,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	  current = __x.current;
 	  return *this;
 	}
-#endif // C++11
+#endif
 
       /**
        *  @return  @c current, the %iterator used for underlying work.
@@ -270,7 +268,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       _GLIBCXX_NODISCARD
       _GLIBCXX17_CONSTEXPR pointer
       operator->() const
-#ifdef __glibcxx_concepts
+#if __cplusplus > 201703L && __cpp_concepts >= 201907L
       requires is_pointer_v<_Iterator>
 	|| requires(const _Iterator __i) { __i.operator->(); }
 #endif
@@ -388,7 +386,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       operator[](difference_type __n) const
       { return *(*this + __n); }
 
-#ifdef __glibcxx_ranges
+#if __cplusplus > 201703L && __glibcxx_concepts
       [[nodiscard]]
       friend constexpr iter_rvalue_reference_t<_Iterator>
       iter_move(const reverse_iterator& __i)
@@ -412,7 +410,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	  auto __ytmp = __y.base();
 	  ranges::iter_swap(--__xtmp, --__ytmp);
 	}
-#endif // ranges
+#endif
 
     private:
       template<typename _Tp>
@@ -436,7 +434,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
    *  iterators.
    *
   */
-#ifndef __glibcxx_concepts
+#if __cplusplus <= 201703L || ! defined __glibcxx_concepts
   template<typename _Iterator>
     _GLIBCXX_NODISCARD
     inline _GLIBCXX17_CONSTEXPR bool
@@ -647,7 +645,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     make_reverse_iterator(_Iterator __i)
     { return reverse_iterator<_Iterator>(__i); }
 
-#  ifdef __glibcxx_ranges
+#  if __cplusplus > 201703L && defined __glibcxx_concepts
   template<typename _Iterator1, typename _Iterator2>
     requires (!sized_sentinel_for<_Iterator1, _Iterator2>)
     inline constexpr bool
@@ -657,9 +655,23 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 # endif // __glibcxx_make_reverse_iterator
 
   template<typename _Iterator>
+    _GLIBCXX20_CONSTEXPR
+    auto
+    __niter_base(reverse_iterator<_Iterator> __it)
+    -> decltype(__make_reverse_iterator(__niter_base(__it.base())))
+    { return __make_reverse_iterator(__niter_base(__it.base())); }
+
+  template<typename _Iterator>
     struct __is_move_iterator<reverse_iterator<_Iterator> >
       : __is_move_iterator<_Iterator>
     { };
+
+  template<typename _Iterator>
+    _GLIBCXX20_CONSTEXPR
+    auto
+    __miter_base(reverse_iterator<_Iterator> __it)
+    -> decltype(__make_reverse_iterator(__miter_base(__it.base())))
+    { return __make_reverse_iterator(__miter_base(__it.base())); }
 #endif // C++11
 
   // 24.4.2.2.1 back_insert_iterator
@@ -683,7 +695,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     public:
       /// A nested typedef for the type of whatever container you used.
       typedef _Container          container_type;
-#ifdef __glibcxx_ranges
+#if __cplusplus > 201703L
       using difference_type = ptrdiff_t;
 #endif
 
@@ -784,7 +796,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     public:
       /// A nested typedef for the type of whatever container you used.
       typedef _Container          container_type;
-#ifdef __glibcxx_ranges
+#if __cplusplus > 201703L
       using difference_type = ptrdiff_t;
 #endif
 
@@ -883,7 +895,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     class insert_iterator
     : public iterator<output_iterator_tag, void, void, void, void>
     {
-#ifdef __glibcxx_ranges
+#if __cplusplus > 201703L && defined __glibcxx_concepts
       using _Iter = std::__detail::__range_iter_t<_Container>;
 #else
       typedef typename _Container::iterator		_Iter;
@@ -896,7 +908,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       /// A nested typedef for the type of whatever container you used.
       typedef _Container          container_type;
 
-#ifdef __glibcxx_ranges
+#if __cplusplus > 201703L && defined __glibcxx_concepts
       using difference_type = ptrdiff_t;
 #endif
 
@@ -992,7 +1004,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
    *  template parameter deduction, making the compiler match the correct
    *  types for you.
   */
-#ifdef __glibcxx_ranges
+#if __cplusplus > 201703L && defined __glibcxx_concepts
   template<typename _Container>
     [[nodiscard]]
     constexpr insert_iterator<_Container>
@@ -1030,7 +1042,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 
       typedef std::iterator_traits<_Iterator>		__traits_type;
 
-#if __cplusplus >= 201103L && ! defined __glibcxx_concepts
+#if __cplusplus >= 201103L
       template<typename _Iter>
 	using __convertible_from
 	  = std::__enable_if_t<std::is_convertible<_Iter, _Iterator>::value>;
@@ -1044,37 +1056,28 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       typedef typename __traits_type::reference 	reference;
       typedef typename __traits_type::pointer   	pointer;
 
-#ifdef __glibcxx_ranges
+#if __cplusplus > 201703L && __glibcxx_concepts
       using iterator_concept = std::__detail::__iter_concept<_Iterator>;
 #endif
 
-      __attribute__((__always_inline__))
-      _GLIBCXX_CONSTEXPR
-      __normal_iterator() _GLIBCXX_NOEXCEPT
-      : _M_current() { }
+      _GLIBCXX_CONSTEXPR __normal_iterator() _GLIBCXX_NOEXCEPT
+      : _M_current(_Iterator()) { }
 
-      __attribute__((__always_inline__))
-      explicit _GLIBCXX_CONSTEXPR
+      explicit _GLIBCXX20_CONSTEXPR
       __normal_iterator(const _Iterator& __i) _GLIBCXX_NOEXCEPT
       : _M_current(__i) { }
 
       // Allow iterator to const_iterator conversion
 #if __cplusplus >= 201103L
-# ifdef __glibcxx_concepts
-      template<typename _Iter> requires std::is_convertible_v<_Iter, _Iterator>
-# else
       template<typename _Iter, typename = __convertible_from<_Iter>>
-# endif
-	[[__gnu__::__always_inline__]]
-	constexpr
+	_GLIBCXX20_CONSTEXPR
 	__normal_iterator(const __normal_iterator<_Iter, _Container>& __i)
 	noexcept
 #else
       // N.B. _Container::pointer is not actually in container requirements,
       // but is present in std::vector and std::basic_string.
       template<typename _Iter>
-	__attribute__((__always_inline__))
-	__normal_iterator(const __normal_iterator<_Iter,
+        __normal_iterator(const __normal_iterator<_Iter,
 			  typename __enable_if<
 	       (std::__are_same<_Iter, typename _Container::pointer>::__value),
 		      _Container>::__type>& __i)
@@ -1082,21 +1085,17 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
         : _M_current(__i.base()) { }
 
       // Forward iterator requirements
-
-      _GLIBCXX_NODISCARD __attribute__((__always_inline__))
-      _GLIBCXX_CONSTEXPR
+      _GLIBCXX20_CONSTEXPR
       reference
       operator*() const _GLIBCXX_NOEXCEPT
       { return *_M_current; }
 
-      _GLIBCXX_NODISCARD __attribute__((__always_inline__))
-      _GLIBCXX_CONSTEXPR
+      _GLIBCXX20_CONSTEXPR
       pointer
       operator->() const _GLIBCXX_NOEXCEPT
       { return _M_current; }
 
-      __attribute__((__always_inline__))
-      _GLIBCXX14_CONSTEXPR
+      _GLIBCXX20_CONSTEXPR
       __normal_iterator&
       operator++() _GLIBCXX_NOEXCEPT
       {
@@ -1104,16 +1103,13 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	return *this;
       }
 
-      __attribute__((__always_inline__))
-      _GLIBCXX14_CONSTEXPR
+      _GLIBCXX20_CONSTEXPR
       __normal_iterator
       operator++(int) _GLIBCXX_NOEXCEPT
       { return __normal_iterator(_M_current++); }
 
       // Bidirectional iterator requirements
-
-      __attribute__((__always_inline__))
-      _GLIBCXX14_CONSTEXPR
+      _GLIBCXX20_CONSTEXPR
       __normal_iterator&
       operator--() _GLIBCXX_NOEXCEPT
       {
@@ -1121,260 +1117,257 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	return *this;
       }
 
-      __attribute__((__always_inline__))
-      _GLIBCXX14_CONSTEXPR
+      _GLIBCXX20_CONSTEXPR
       __normal_iterator
       operator--(int) _GLIBCXX_NOEXCEPT
       { return __normal_iterator(_M_current--); }
 
       // Random access iterator requirements
-
-      _GLIBCXX_NODISCARD __attribute__((__always_inline__))
-      _GLIBCXX_CONSTEXPR
+      _GLIBCXX20_CONSTEXPR
       reference
       operator[](difference_type __n) const _GLIBCXX_NOEXCEPT
       { return _M_current[__n]; }
 
-      __attribute__((__always_inline__))
-      _GLIBCXX14_CONSTEXPR
+      _GLIBCXX20_CONSTEXPR
       __normal_iterator&
       operator+=(difference_type __n) _GLIBCXX_NOEXCEPT
       { _M_current += __n; return *this; }
 
-      _GLIBCXX_NODISCARD __attribute__((__always_inline__))
-      _GLIBCXX_CONSTEXPR
+      _GLIBCXX20_CONSTEXPR
       __normal_iterator
       operator+(difference_type __n) const _GLIBCXX_NOEXCEPT
       { return __normal_iterator(_M_current + __n); }
 
-      __attribute__((__always_inline__))
-      _GLIBCXX14_CONSTEXPR
+      _GLIBCXX20_CONSTEXPR
       __normal_iterator&
       operator-=(difference_type __n) _GLIBCXX_NOEXCEPT
       { _M_current -= __n; return *this; }
 
-      _GLIBCXX_NODISCARD __attribute__((__always_inline__))
-      _GLIBCXX_CONSTEXPR
+      _GLIBCXX20_CONSTEXPR
       __normal_iterator
       operator-(difference_type __n) const _GLIBCXX_NOEXCEPT
       { return __normal_iterator(_M_current - __n); }
 
-      _GLIBCXX_NODISCARD __attribute__((__always_inline__))
-      _GLIBCXX_CONSTEXPR
+      _GLIBCXX20_CONSTEXPR
       const _Iterator&
       base() const _GLIBCXX_NOEXCEPT
       { return _M_current; }
-
-    private:
-      // Note: In what follows, the left- and right-hand-side iterators are
-      // allowed to vary in types (conceptually in cv-qualification) so that
-      // comparison between cv-qualified and non-cv-qualified iterators be
-      // valid.  However, the greedy and unfriendly operators in std::rel_ops
-      // will make overload resolution ambiguous (when in scope) if we don't
-      // provide overloads whose operands are of the same type.  Can someone
-      // remind me what generic programming is about? -- Gaby
-
-#ifdef __cpp_lib_three_way_comparison
-      template<typename _Iter>
-	[[nodiscard, __gnu__::__always_inline__]]
-	friend
-	constexpr bool
-	operator==(const __normal_iterator& __lhs,
-		   const __normal_iterator<_Iter, _Container>& __rhs)
-	noexcept(noexcept(__lhs.base() == __rhs.base()))
-	requires requires {
-	  { __lhs.base() == __rhs.base() } -> std::convertible_to<bool>;
-	}
-	{ return __lhs.base() == __rhs.base(); }
-
-      [[nodiscard, __gnu__::__always_inline__]]
-      friend
-      constexpr bool
-      operator==(const __normal_iterator& __lhs, const __normal_iterator& __rhs)
-      noexcept(noexcept(__lhs.base() == __rhs.base()))
-      requires requires {
-	{ __lhs.base() == __rhs.base() } -> std::convertible_to<bool>;
-      }
-      { return __lhs.base() == __rhs.base(); }
-
-      template<typename _Iter>
-	[[nodiscard, __gnu__::__always_inline__]]
-	friend
-	constexpr std::__detail::__synth3way_t<_Iterator, _Iter>
-	operator<=>(const __normal_iterator& __lhs,
-		    const __normal_iterator<_Iter, _Container>& __rhs)
-	noexcept(noexcept(std::__detail::__synth3way(__lhs.base(), __rhs.base())))
-	requires requires {
-	  std::__detail::__synth3way(__lhs.base(), __rhs.base());
-	}
-	{ return std::__detail::__synth3way(__lhs.base(), __rhs.base()); }
-#else
-       // Forward iterator requirements
-      template<typename _Iter>
-	_GLIBCXX_NODISCARD __attribute__((__always_inline__))
-	friend
-	_GLIBCXX_CONSTEXPR
-	bool
-	operator==(const __normal_iterator& __lhs,
-		   const __normal_iterator<_Iter, _Container>& __rhs)
-	_GLIBCXX_NOEXCEPT
-	{ return __lhs.base() == __rhs.base(); }
-
-      _GLIBCXX_NODISCARD __attribute__((__always_inline__))
-      friend
-      _GLIBCXX_CONSTEXPR
-      bool
-      operator==(const __normal_iterator& __lhs, const __normal_iterator& __rhs)
-      _GLIBCXX_NOEXCEPT
-      { return __lhs.base() == __rhs.base(); }
-
-      template<typename _Iter>
-	_GLIBCXX_NODISCARD __attribute__((__always_inline__))
-	friend
-	_GLIBCXX_CONSTEXPR
-	bool
-	operator!=(const __normal_iterator& __lhs,
-		   const __normal_iterator<_Iter, _Container>& __rhs)
-	_GLIBCXX_NOEXCEPT
-	{ return __lhs.base() != __rhs.base(); }
-
-      _GLIBCXX_NODISCARD __attribute__((__always_inline__))
-      friend
-      _GLIBCXX_CONSTEXPR
-      bool
-      operator!=(const __normal_iterator& __lhs, const __normal_iterator& __rhs)
-      _GLIBCXX_NOEXCEPT
-      { return __lhs.base() != __rhs.base(); }
-
-      // Random access iterator requirements
-      template<typename _Iter>
-	_GLIBCXX_NODISCARD __attribute__((__always_inline__))
-	friend
-	_GLIBCXX_CONSTEXPR
-	inline bool
-	operator<(const __normal_iterator& __lhs,
-		  const __normal_iterator<_Iter, _Container>& __rhs)
-	_GLIBCXX_NOEXCEPT
-	{ return __lhs.base() < __rhs.base(); }
-
-      _GLIBCXX_NODISCARD __attribute__((__always_inline__))
-      friend
-      _GLIBCXX20_CONSTEXPR
-      bool
-      operator<(const __normal_iterator& __lhs, const __normal_iterator& __rhs)
-      _GLIBCXX_NOEXCEPT
-      { return __lhs.base() < __rhs.base(); }
-
-      template<typename _Iter>
-	_GLIBCXX_NODISCARD __attribute__((__always_inline__))
-	friend
-	_GLIBCXX_CONSTEXPR
-	bool
-	operator>(const __normal_iterator& __lhs,
-		  const __normal_iterator<_Iter, _Container>& __rhs)
-	_GLIBCXX_NOEXCEPT
-	{ return __lhs.base() > __rhs.base(); }
-
-      _GLIBCXX_NODISCARD __attribute__((__always_inline__))
-      friend
-      _GLIBCXX_CONSTEXPR
-      bool
-      operator>(const __normal_iterator& __lhs, const __normal_iterator& __rhs)
-      _GLIBCXX_NOEXCEPT
-      { return __lhs.base() > __rhs.base(); }
-
-      template<typename _Iter>
-	_GLIBCXX_NODISCARD __attribute__((__always_inline__))
-	friend
-	_GLIBCXX_CONSTEXPR
-	bool
-	operator<=(const __normal_iterator& __lhs,
-		   const __normal_iterator<_Iter, _Container>& __rhs)
-	_GLIBCXX_NOEXCEPT
-	{ return __lhs.base() <= __rhs.base(); }
-
-      _GLIBCXX_NODISCARD __attribute__((__always_inline__))
-      friend
-      _GLIBCXX_CONSTEXPR
-      bool
-      operator<=(const __normal_iterator& __lhs, const __normal_iterator& __rhs)
-      _GLIBCXX_NOEXCEPT
-      { return __lhs.base() <= __rhs.base(); }
-
-      template<typename _Iter>
-	_GLIBCXX_NODISCARD __attribute__((__always_inline__))
-	friend
-	_GLIBCXX_CONSTEXPR
-	bool
-	operator>=(const __normal_iterator& __lhs,
-		   const __normal_iterator<_Iter, _Container>& __rhs)
-	_GLIBCXX_NOEXCEPT
-	{ return __lhs.base() >= __rhs.base(); }
-
-      _GLIBCXX_NODISCARD __attribute__((__always_inline__))
-      friend
-      _GLIBCXX_CONSTEXPR
-      bool
-      operator>=(const __normal_iterator& __lhs, const __normal_iterator& __rhs)
-      _GLIBCXX_NOEXCEPT
-      { return __lhs.base() >= __rhs.base(); }
-#endif // three-way comparison
-
-      // _GLIBCXX_RESOLVE_LIB_DEFECTS
-      // 179. Comparison of const_iterators to iterators doesn't work
-      // According to the resolution of DR179 not only the various comparison
-      // operators but also operator- must accept mixed iterator/const_iterator
-      // parameters.
-      template<typename _Iter>
-#if __cplusplus >= 201103L
-	[[__nodiscard__, __gnu__::__always_inline__]]
-	friend
-	// _GLIBCXX_RESOLVE_LIB_DEFECTS
-	// 685. reverse_iterator/move_iterator difference has invalid signatures
-	constexpr auto
-	operator-(const __normal_iterator& __lhs,
-		  const __normal_iterator<_Iter, _Container>& __rhs) noexcept
-	-> decltype(__lhs.base() - __rhs.base())
-#else
-	friend
-	difference_type
-	operator-(const __normal_iterator& __lhs,
-		  const __normal_iterator<_Iter, _Container>& __rhs)
-#endif
-	{ return __lhs.base() - __rhs.base(); }
-
-      _GLIBCXX_NODISCARD __attribute__((__always_inline__))
-      friend
-      _GLIBCXX_CONSTEXPR
-      difference_type
-      operator-(const __normal_iterator& __lhs, const __normal_iterator& __rhs)
-	_GLIBCXX_NOEXCEPT
-      { return __lhs.base() - __rhs.base(); }
-
-      _GLIBCXX_NODISCARD __attribute__((__always_inline__))
-      friend
-      _GLIBCXX_CONSTEXPR
-      __normal_iterator
-      operator+(difference_type __n, const __normal_iterator& __i)
-	_GLIBCXX_NOEXCEPT
-      { return __normal_iterator(__i.base() + __n); }
     };
 
+  // Note: In what follows, the left- and right-hand-side iterators are
+  // allowed to vary in types (conceptually in cv-qualification) so that
+  // comparison between cv-qualified and non-cv-qualified iterators be
+  // valid.  However, the greedy and unfriendly operators in std::rel_ops
+  // will make overload resolution ambiguous (when in scope) if we don't
+  // provide overloads whose operands are of the same type.  Can someone
+  // remind me what generic programming is about? -- Gaby
+
+#if __cpp_lib_three_way_comparison
+  template<typename _IteratorL, typename _IteratorR, typename _Container>
+    [[nodiscard]]
+    constexpr bool
+    operator==(const __normal_iterator<_IteratorL, _Container>& __lhs,
+	       const __normal_iterator<_IteratorR, _Container>& __rhs)
+    noexcept(noexcept(__lhs.base() == __rhs.base()))
+    requires requires {
+      { __lhs.base() == __rhs.base() } -> std::convertible_to<bool>;
+    }
+    { return __lhs.base() == __rhs.base(); }
+
+  template<typename _IteratorL, typename _IteratorR, typename _Container>
+    [[nodiscard]]
+    constexpr std::__detail::__synth3way_t<_IteratorR, _IteratorL>
+    operator<=>(const __normal_iterator<_IteratorL, _Container>& __lhs,
+		const __normal_iterator<_IteratorR, _Container>& __rhs)
+    noexcept(noexcept(std::__detail::__synth3way(__lhs.base(), __rhs.base())))
+    { return std::__detail::__synth3way(__lhs.base(), __rhs.base()); }
+
+  template<typename _Iterator, typename _Container>
+    [[nodiscard]]
+    constexpr bool
+    operator==(const __normal_iterator<_Iterator, _Container>& __lhs,
+	       const __normal_iterator<_Iterator, _Container>& __rhs)
+    noexcept(noexcept(__lhs.base() == __rhs.base()))
+    requires requires {
+      { __lhs.base() == __rhs.base() } -> std::convertible_to<bool>;
+    }
+    { return __lhs.base() == __rhs.base(); }
+
+  template<typename _Iterator, typename _Container>
+    [[nodiscard]]
+    constexpr std::__detail::__synth3way_t<_Iterator>
+    operator<=>(const __normal_iterator<_Iterator, _Container>& __lhs,
+		const __normal_iterator<_Iterator, _Container>& __rhs)
+    noexcept(noexcept(std::__detail::__synth3way(__lhs.base(), __rhs.base())))
+    { return std::__detail::__synth3way(__lhs.base(), __rhs.base()); }
+#else
+   // Forward iterator requirements
+  template<typename _IteratorL, typename _IteratorR, typename _Container>
+    _GLIBCXX_NODISCARD _GLIBCXX20_CONSTEXPR
+    inline bool
+    operator==(const __normal_iterator<_IteratorL, _Container>& __lhs,
+	       const __normal_iterator<_IteratorR, _Container>& __rhs)
+    _GLIBCXX_NOEXCEPT
+    { return __lhs.base() == __rhs.base(); }
+
+  template<typename _Iterator, typename _Container>
+    _GLIBCXX_NODISCARD _GLIBCXX20_CONSTEXPR
+    inline bool
+    operator==(const __normal_iterator<_Iterator, _Container>& __lhs,
+	       const __normal_iterator<_Iterator, _Container>& __rhs)
+    _GLIBCXX_NOEXCEPT
+    { return __lhs.base() == __rhs.base(); }
+
+  template<typename _IteratorL, typename _IteratorR, typename _Container>
+    _GLIBCXX_NODISCARD _GLIBCXX20_CONSTEXPR
+    inline bool
+    operator!=(const __normal_iterator<_IteratorL, _Container>& __lhs,
+	       const __normal_iterator<_IteratorR, _Container>& __rhs)
+    _GLIBCXX_NOEXCEPT
+    { return __lhs.base() != __rhs.base(); }
+
+  template<typename _Iterator, typename _Container>
+    _GLIBCXX_NODISCARD _GLIBCXX20_CONSTEXPR
+    inline bool
+    operator!=(const __normal_iterator<_Iterator, _Container>& __lhs,
+	       const __normal_iterator<_Iterator, _Container>& __rhs)
+    _GLIBCXX_NOEXCEPT
+    { return __lhs.base() != __rhs.base(); }
+
+  // Random access iterator requirements
+  template<typename _IteratorL, typename _IteratorR, typename _Container>
+    _GLIBCXX_NODISCARD
+    inline bool
+    operator<(const __normal_iterator<_IteratorL, _Container>& __lhs,
+	      const __normal_iterator<_IteratorR, _Container>& __rhs)
+    _GLIBCXX_NOEXCEPT
+    { return __lhs.base() < __rhs.base(); }
+
+  template<typename _Iterator, typename _Container>
+    _GLIBCXX_NODISCARD _GLIBCXX20_CONSTEXPR
+    inline bool
+    operator<(const __normal_iterator<_Iterator, _Container>& __lhs,
+	      const __normal_iterator<_Iterator, _Container>& __rhs)
+    _GLIBCXX_NOEXCEPT
+    { return __lhs.base() < __rhs.base(); }
+
+  template<typename _IteratorL, typename _IteratorR, typename _Container>
+    _GLIBCXX_NODISCARD
+    inline bool
+    operator>(const __normal_iterator<_IteratorL, _Container>& __lhs,
+	      const __normal_iterator<_IteratorR, _Container>& __rhs)
+    _GLIBCXX_NOEXCEPT
+    { return __lhs.base() > __rhs.base(); }
+
+  template<typename _Iterator, typename _Container>
+    _GLIBCXX_NODISCARD _GLIBCXX20_CONSTEXPR
+    inline bool
+    operator>(const __normal_iterator<_Iterator, _Container>& __lhs,
+	      const __normal_iterator<_Iterator, _Container>& __rhs)
+    _GLIBCXX_NOEXCEPT
+    { return __lhs.base() > __rhs.base(); }
+
+  template<typename _IteratorL, typename _IteratorR, typename _Container>
+    _GLIBCXX_NODISCARD
+    inline bool
+    operator<=(const __normal_iterator<_IteratorL, _Container>& __lhs,
+	       const __normal_iterator<_IteratorR, _Container>& __rhs)
+    _GLIBCXX_NOEXCEPT
+    { return __lhs.base() <= __rhs.base(); }
+
+  template<typename _Iterator, typename _Container>
+    _GLIBCXX_NODISCARD _GLIBCXX20_CONSTEXPR
+    inline bool
+    operator<=(const __normal_iterator<_Iterator, _Container>& __lhs,
+	       const __normal_iterator<_Iterator, _Container>& __rhs)
+    _GLIBCXX_NOEXCEPT
+    { return __lhs.base() <= __rhs.base(); }
+
+  template<typename _IteratorL, typename _IteratorR, typename _Container>
+    _GLIBCXX_NODISCARD
+    inline bool
+    operator>=(const __normal_iterator<_IteratorL, _Container>& __lhs,
+	       const __normal_iterator<_IteratorR, _Container>& __rhs)
+    _GLIBCXX_NOEXCEPT
+    { return __lhs.base() >= __rhs.base(); }
+
+  template<typename _Iterator, typename _Container>
+    _GLIBCXX_NODISCARD _GLIBCXX20_CONSTEXPR
+    inline bool
+    operator>=(const __normal_iterator<_Iterator, _Container>& __lhs,
+	       const __normal_iterator<_Iterator, _Container>& __rhs)
+    _GLIBCXX_NOEXCEPT
+    { return __lhs.base() >= __rhs.base(); }
+#endif // three-way comparison
+
+  // _GLIBCXX_RESOLVE_LIB_DEFECTS
+  // According to the resolution of DR179 not only the various comparison
+  // operators but also operator- must accept mixed iterator/const_iterator
+  // parameters.
+  template<typename _IteratorL, typename _IteratorR, typename _Container>
+#if __cplusplus >= 201103L
+    // DR 685.
+    [[__nodiscard__]] _GLIBCXX20_CONSTEXPR
+    inline auto
+    operator-(const __normal_iterator<_IteratorL, _Container>& __lhs,
+	      const __normal_iterator<_IteratorR, _Container>& __rhs) noexcept
+    -> decltype(__lhs.base() - __rhs.base())
+#else
+    inline typename __normal_iterator<_IteratorL, _Container>::difference_type
+    operator-(const __normal_iterator<_IteratorL, _Container>& __lhs,
+	      const __normal_iterator<_IteratorR, _Container>& __rhs)
+#endif
+    { return __lhs.base() - __rhs.base(); }
+
+  template<typename _Iterator, typename _Container>
+    _GLIBCXX_NODISCARD _GLIBCXX20_CONSTEXPR
+    inline typename __normal_iterator<_Iterator, _Container>::difference_type
+    operator-(const __normal_iterator<_Iterator, _Container>& __lhs,
+	      const __normal_iterator<_Iterator, _Container>& __rhs)
+    _GLIBCXX_NOEXCEPT
+    { return __lhs.base() - __rhs.base(); }
+
+  template<typename _Iterator, typename _Container>
+    _GLIBCXX_NODISCARD _GLIBCXX20_CONSTEXPR
+    inline __normal_iterator<_Iterator, _Container>
+    operator+(typename __normal_iterator<_Iterator, _Container>::difference_type
+	      __n, const __normal_iterator<_Iterator, _Container>& __i)
+    _GLIBCXX_NOEXCEPT
+    { return __normal_iterator<_Iterator, _Container>(__i.base() + __n); }
+
 _GLIBCXX_END_NAMESPACE_VERSION
-} // namespace __gnu_cxx
+} // namespace
 
 namespace std _GLIBCXX_VISIBILITY(default)
 {
 _GLIBCXX_BEGIN_NAMESPACE_VERSION
 
+  template<typename _Iterator, typename _Container>
+    _GLIBCXX20_CONSTEXPR
+    _Iterator
+    __niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container> __it)
+    _GLIBCXX_NOEXCEPT_IF(std::is_nothrow_copy_constructible<_Iterator>::value)
+    { return __it.base(); }
+
 #if __cplusplus >= 201103L
+
+#if __cplusplus <= 201703L
+  // Need to overload __to_address because the pointer_traits primary template
+  // will deduce element_type of __normal_iterator<T*, C> as T* rather than T.
+  template<typename _Iterator, typename _Container>
+    constexpr auto
+    __to_address(const __gnu_cxx::__normal_iterator<_Iterator,
+						    _Container>& __it) noexcept
+    -> decltype(std::__to_address(__it.base()))
+    { return std::__to_address(__it.base()); }
+#endif
+
   /**
    * @addtogroup iterators
    * @{
    */
 
-#ifdef __glibcxx_ranges
-  /// A sentinel adaptor for use with std::move_iterator.
+#if __cplusplus > 201703L && __glibcxx_concepts
   template<semiregular _Sent>
     class move_sentinel
     {
@@ -1414,10 +1407,11 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     private:
       _Sent _M_last;
     };
+#endif // C++20
 
-  /// @cond undocumented
   namespace __detail
   {
+#if __cplusplus > 201703L && __glibcxx_concepts
     template<typename _Iterator>
       struct __move_iter_cat
       { };
@@ -1430,13 +1424,11 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	  = __clamp_iter_cat<__iter_category_t<_Iterator>,
 			     random_access_iterator_tag>;
       };
+#endif
   }
-  /// @endcond
-#endif // ranges
 
   // 24.4.3  Move iterators
-  /** @brief An iterator adaptor that yields an rvalue reference.
-   *
+  /**
    *  Class template move_iterator is an iterator adapter with the same
    *  behavior as the underlying iterator except that its dereference
    *  operator implicitly converts the value returned by the underlying
@@ -1446,21 +1438,21 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
    */
   template<typename _Iterator>
     class move_iterator
-#ifdef __glibcxx_ranges
+#if __cplusplus > 201703L && __glibcxx_concepts
       : public __detail::__move_iter_cat<_Iterator>
 #endif
     {
       _Iterator _M_current;
 
       using __traits_type = iterator_traits<_Iterator>;
-#ifndef __glibcxx_ranges
+#if ! (__cplusplus > 201703L && __glibcxx_concepts)
       using __base_ref = typename __traits_type::reference;
 #endif
 
       template<typename _Iter2>
 	friend class move_iterator;
 
-#ifdef __glibcxx_concepts // C++20 && concepts
+#if __glibcxx_concepts // C++20 && concepts
       // _GLIBCXX_RESOLVE_LIB_DEFECTS
       // 3435. three_way_comparable_with<reverse_iterator<int*>, [...]>
       template<typename _Iter2>
@@ -1468,7 +1460,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	    && convertible_to<const _Iter2&, _Iterator>;
 #endif
 
-#ifdef __glibcxx_ranges
+#if __cplusplus > 201703L && __glibcxx_concepts
       static auto
       _S_iter_concept()
       {
@@ -1517,7 +1509,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       : _M_current(std::move(__i)) { }
 
       template<typename _Iter>
-#ifdef __glibcxx_concepts
+#if __glibcxx_concepts
 	requires __convertible<_Iter>
 #endif
 	_GLIBCXX17_CONSTEXPR
@@ -1525,7 +1517,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	: _M_current(__i._M_current) { }
 
       template<typename _Iter>
-#ifdef __glibcxx_concepts
+#if __glibcxx_concepts
 	requires __convertible<_Iter>
 	  && assignable_from<_Iterator&, const _Iter&>
 #endif
@@ -1556,7 +1548,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       [[__nodiscard__]]
       _GLIBCXX17_CONSTEXPR reference
       operator*() const
-#ifdef __glibcxx_ranges
+#if __cplusplus > 201703L && __glibcxx_concepts
       { return ranges::iter_move(_M_current); }
 #else
       { return static_cast<reference>(*_M_current); }
@@ -1582,7 +1574,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	return __tmp;
       }
 
-#ifdef __glibcxx_concepts
+#if __glibcxx_concepts
       constexpr void
       operator++(int) requires (!forward_iterator<_Iterator>)
       { ++_M_current; }
@@ -1619,10 +1611,10 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       _GLIBCXX17_CONSTEXPR move_iterator
       operator-(difference_type __n) const
       { return move_iterator(_M_current - __n); }
-
+    
       _GLIBCXX17_CONSTEXPR move_iterator&
       operator-=(difference_type __n)
-      {
+      { 
 	_M_current -= __n;
 	return *this;
       }
@@ -1630,13 +1622,13 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       [[__nodiscard__]]
       _GLIBCXX17_CONSTEXPR reference
       operator[](difference_type __n) const
-#ifdef __glibcxx_ranges
+#if __cplusplus > 201703L && __glibcxx_concepts
       { return ranges::iter_move(_M_current + __n); }
 #else
       { return std::move(_M_current[__n]); }
 #endif
 
-#ifdef __glibcxx_ranges
+#if __cplusplus > 201703L && __glibcxx_concepts
       template<sentinel_for<_Iterator> _Sent>
 	[[nodiscard]]
 	friend constexpr bool
@@ -1674,12 +1666,12 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     inline _GLIBCXX17_CONSTEXPR bool
     operator==(const move_iterator<_IteratorL>& __x,
 	       const move_iterator<_IteratorR>& __y)
-#ifdef __glibcxx_concepts
+#if __cplusplus > 201703L && __glibcxx_concepts
     requires requires { { __x.base() == __y.base() } -> convertible_to<bool>; }
 #endif
     { return __x.base() == __y.base(); }
 
-#ifdef __cpp_lib_three_way_comparison
+#if __cpp_lib_three_way_comparison
   template<typename _IteratorL,
 	   three_way_comparable_with<_IteratorL> _IteratorR>
     [[__nodiscard__]]
@@ -1701,7 +1693,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     inline _GLIBCXX17_CONSTEXPR bool
     operator<(const move_iterator<_IteratorL>& __x,
 	      const move_iterator<_IteratorR>& __y)
-#ifdef __glibcxx_concepts
+#if __cplusplus > 201703L && __glibcxx_concepts
     requires requires { { __x.base() < __y.base() } -> convertible_to<bool>; }
 #endif
     { return __x.base() < __y.base(); }
@@ -1711,7 +1703,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     inline _GLIBCXX17_CONSTEXPR bool
     operator<=(const move_iterator<_IteratorL>& __x,
 	       const move_iterator<_IteratorR>& __y)
-#ifdef __glibcxx_concepts
+#if __cplusplus > 201703L && __glibcxx_concepts
     requires requires { { __y.base() < __x.base() } -> convertible_to<bool>; }
 #endif
     { return !(__y < __x); }
@@ -1721,7 +1713,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     inline _GLIBCXX17_CONSTEXPR bool
     operator>(const move_iterator<_IteratorL>& __x,
 	      const move_iterator<_IteratorR>& __y)
-#ifdef __glibcxx_concepts
+#if __cplusplus > 201703L && __glibcxx_concepts
     requires requires { { __y.base() < __x.base() } -> convertible_to<bool>; }
 #endif
     { return __y < __x; }
@@ -1731,7 +1723,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     inline _GLIBCXX17_CONSTEXPR bool
     operator>=(const move_iterator<_IteratorL>& __x,
 	       const move_iterator<_IteratorR>& __y)
-#ifdef __glibcxx_concepts
+#if __cplusplus > 201703L && __glibcxx_concepts
     requires requires { { __x.base() < __y.base() } -> convertible_to<bool>; }
 #endif
     { return !(__x < __y); }
@@ -1747,7 +1739,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     // N.B. No contraints, x.base() == y.base() is always well-formed.
     { return __x.base() == __y.base(); }
 
-#ifdef __cpp_lib_three_way_comparison
+#if __cpp_lib_three_way_comparison
   template<three_way_comparable _Iterator>
     [[__nodiscard__]]
     constexpr compare_three_way_result_t<_Iterator>
@@ -1820,8 +1812,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     = __conditional_t<__move_if_noexcept_cond
       <typename iterator_traits<_Iterator>::value_type>::value,
 		_Iterator, move_iterator<_Iterator>>>
-    [[__nodiscard__]]
-    constexpr _ReturnType
+    inline _GLIBCXX17_CONSTEXPR _ReturnType
     __make_move_if_noexcept_iterator(_Iterator __i)
     { return _ReturnType(__i); }
 
@@ -1830,27 +1821,11 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
   template<typename _Tp, typename _ReturnType
     = __conditional_t<__move_if_noexcept_cond<_Tp>::value,
 		      const _Tp*, move_iterator<_Tp*>>>
-    [[__nodiscard__]]
-    constexpr _ReturnType
+    inline _GLIBCXX17_CONSTEXPR _ReturnType
     __make_move_if_noexcept_iterator(_Tp* __i)
     { return _ReturnType(__i); }
 
-  template<typename _Iterator>
-    struct __is_move_iterator<move_iterator<_Iterator> >
-    {
-      enum { __value = 1 };
-      typedef __true_type __type;
-    };
-
-#define _GLIBCXX_MAKE_MOVE_ITERATOR(_Iter) std::make_move_iterator(_Iter)
-#define _GLIBCXX_MAKE_MOVE_IF_NOEXCEPT_ITERATOR(_Iter) \
-  std::__make_move_if_noexcept_iterator(_Iter)
-#else
-#define _GLIBCXX_MAKE_MOVE_ITERATOR(_Iter) (_Iter)
-#define _GLIBCXX_MAKE_MOVE_IF_NOEXCEPT_ITERATOR(_Iter) (_Iter)
-#endif // C++11
-
-#ifdef __glibcxx_ranges
+#if __cplusplus > 201703L && __glibcxx_concepts
   // _GLIBCXX_RESOLVE_LIB_DEFECTS
   // 3736.  move_iterator missing disable_sized_sentinel_for specialization
   template<typename _Iterator1, typename _Iterator2>
@@ -1861,7 +1836,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 
   // [iterators.common] Common iterators
 
-  /// @cond undocumented
   namespace __detail
   {
     template<typename _It>
@@ -1876,7 +1850,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	  && constructible_from<iter_value_t<_It>, iter_reference_t<_It>>
 	  && move_constructible<iter_value_t<_It>>;
   } // namespace __detail
-  /// @endcond
 
   /// An iterator/sentinel adaptor for representing a non-common range.
   template<input_or_output_iterator _It, sentinel_for<_It> _Sent>
@@ -2336,7 +2309,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 
   // [iterators.counted] Counted iterators
 
-  /// @cond undocumented
   namespace __detail
   {
     template<typename _It>
@@ -2365,7 +2337,6 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
       struct __counted_iter_cat<_It>
       { using iterator_category = typename _It::iterator_category; };
   }
-  /// @endcond
 
   /// An iterator adaptor that keeps track of the distance to the end.
   template<input_or_output_iterator _It>
@@ -2524,17 +2495,17 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	[[nodiscard]]
 	friend constexpr iter_difference_t<_It2>
 	operator-(const counted_iterator& __x,
-		  const counted_iterator<_It2>& __y) noexcept
+		  const counted_iterator<_It2>& __y)
 	{ return __y._M_length - __x._M_length; }
 
       [[nodiscard]]
       friend constexpr iter_difference_t<_It>
-      operator-(const counted_iterator& __x, default_sentinel_t) noexcept
+      operator-(const counted_iterator& __x, default_sentinel_t)
       { return -__x._M_length; }
 
       [[nodiscard]]
       friend constexpr iter_difference_t<_It>
-      operator-(default_sentinel_t, const counted_iterator& __y) noexcept
+      operator-(default_sentinel_t, const counted_iterator& __y)
       { return __y._M_length; }
 
       constexpr counted_iterator&
@@ -2561,19 +2532,19 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 	[[nodiscard]]
 	friend constexpr bool
 	operator==(const counted_iterator& __x,
-		   const counted_iterator<_It2>& __y) noexcept
+		   const counted_iterator<_It2>& __y)
 	{ return __x._M_length == __y._M_length; }
 
       [[nodiscard]]
       friend constexpr bool
-      operator==(const counted_iterator& __x, default_sentinel_t) noexcept
+      operator==(const counted_iterator& __x, default_sentinel_t)
       { return __x._M_length == 0; }
 
       template<common_with<_It> _It2>
 	[[nodiscard]]
 	friend constexpr strong_ordering
 	operator<=>(const counted_iterator& __x,
-		    const counted_iterator<_It2>& __y) noexcept
+		    const counted_iterator<_It2>& __y)
 	{ return __y._M_length <=> __x._M_length; }
 
       [[nodiscard]]
@@ -2612,7 +2583,7 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
 				      void>;
     };
 
-#ifdef __glibcxx_ranges_as_const // >= C++23
+#if __glibcxx_ranges_as_const // >= C++23
   template<indirectly_readable _It>
     using iter_const_reference_t
       = common_reference_t<const iter_value_t<_It>&&, iter_reference_t<_It>>;
@@ -2985,137 +2956,57 @@ _GLIBCXX_BEGIN_NAMESPACE_VERSION
     make_const_sentinel(_Sent __s)
     noexcept(is_nothrow_convertible_v<_Sent, const_sentinel<_Sent>>)
     { return __s; }
-#endif // C++23 ranges_as_const
-#endif // C++20 ranges
+#endif // C++23
+#endif // C++20
 
   /// @} group iterators
 
-_GLIBCXX_END_NAMESPACE_VERSION
-} // namespace std
-
-namespace __gnu_debug
-{
-  template<typename _Iterator, typename _Sequence, typename _Category>
-    class _Safe_iterator;
-}
-
-namespace std _GLIBCXX_VISIBILITY(default)
-{
-_GLIBCXX_BEGIN_NAMESPACE_VERSION
-  /// @cond undocumented
-
-  // Unwrap a __normal_iterator to get the underlying iterator
-  // (usually a pointer). See uses in std::copy, std::fill, etc.
-  template<typename _Iterator, typename _Container>
-    _GLIBCXX_NODISCARD __attribute__((__always_inline__))
-    _GLIBCXX20_CONSTEXPR
-    inline _Iterator
-    __niter_base(__gnu_cxx::__normal_iterator<_Iterator, _Container> __it)
-    _GLIBCXX_NOEXCEPT_IF(std::is_nothrow_copy_constructible<_Iterator>::value)
-    { return __it.base(); }
-
-  // Fallback implementation used for iterators that can't be unwrapped.
-  template<typename _Iterator>
-    _GLIBCXX_NODISCARD __attribute__((__always_inline__))
-    _GLIBCXX20_CONSTEXPR
-    inline _Iterator
-    __niter_base(_Iterator __it)
-    _GLIBCXX_NOEXCEPT_IF(std::is_nothrow_copy_constructible<_Iterator>::value)
-    { return __it; }
-
-  // Overload for _Safe_iterator needs to be declared before uses of
-  // std::__niter_base because we call it qualified so isn't found by ADL.
-#if __cplusplus < 201103L
-  template<typename _Ite, typename _Seq>
-    _Ite
-    __niter_base(const ::__gnu_debug::_Safe_iterator<_Ite, _Seq,
-		 std::random_access_iterator_tag>&);
-
- template<typename _Ite, typename _Cont, typename _Seq>
-    _Ite
-    __niter_base(const ::__gnu_debug::_Safe_iterator<
-		 ::__gnu_cxx::__normal_iterator<_Ite, _Cont>, _Seq,
-		 std::random_access_iterator_tag>&);
-#else
-  template<typename _Ite, typename _Seq>
-    _GLIBCXX20_CONSTEXPR
-    decltype(std::__niter_base(std::declval<_Ite>()))
-    __niter_base(const ::__gnu_debug::_Safe_iterator<_Ite, _Seq,
-		 std::random_access_iterator_tag>&)
-    noexcept(std::is_nothrow_copy_constructible<_Ite>::value);
-#endif
-
-#if __cplusplus >= 201103L
   template<typename _Iterator>
     _GLIBCXX20_CONSTEXPR
-    inline auto
-    __niter_base(reverse_iterator<_Iterator> __it)
-    -> decltype(__make_reverse_iterator(__niter_base(__it.base())))
-    { return __make_reverse_iterator(__niter_base(__it.base())); }
-
-  template<typename _Iterator>
-    _GLIBCXX20_CONSTEXPR
-    inline auto
+    auto
     __niter_base(move_iterator<_Iterator> __it)
     -> decltype(make_move_iterator(__niter_base(__it.base())))
     { return make_move_iterator(__niter_base(__it.base())); }
 
   template<typename _Iterator>
-    _GLIBCXX20_CONSTEXPR
-    inline auto
-    __miter_base(reverse_iterator<_Iterator> __it)
-    -> decltype(__make_reverse_iterator(__miter_base(__it.base())))
-    { return __make_reverse_iterator(__miter_base(__it.base())); }
+    struct __is_move_iterator<move_iterator<_Iterator> >
+    {
+      enum { __value = 1 };
+      typedef __true_type __type;
+    };
 
   template<typename _Iterator>
     _GLIBCXX20_CONSTEXPR
-    inline auto
+    auto
     __miter_base(move_iterator<_Iterator> __it)
     -> decltype(__miter_base(__it.base()))
     { return __miter_base(__it.base()); }
-#endif
 
-  // Reverse the __niter_base transformation to get a __normal_iterator
-  // back again (this assumes that __normal_iterator is only used to wrap
-  // random access iterators, like pointers).
-  // All overloads of std::__niter_base must be declared before this.
-  template<typename _From, typename _To>
-    _GLIBCXX_NODISCARD
-    _GLIBCXX20_CONSTEXPR
-    inline _From
-    __niter_wrap(_From __from, _To __res)
-    { return __from + (std::__niter_base(__res) - std::__niter_base(__from)); }
-
-  // No need to wrap, iterator already has the right type.
-  template<typename _Iterator>
-    _GLIBCXX_NODISCARD __attribute__((__always_inline__))
-    _GLIBCXX20_CONSTEXPR
-    inline _Iterator
-    __niter_wrap(const _Iterator&, _Iterator __res)
-    { return __res; }
-
-  /// @endcond
+#define _GLIBCXX_MAKE_MOVE_ITERATOR(_Iter) std::make_move_iterator(_Iter)
+#define _GLIBCXX_MAKE_MOVE_IF_NOEXCEPT_ITERATOR(_Iter) \
+  std::__make_move_if_noexcept_iterator(_Iter)
+#else
+#define _GLIBCXX_MAKE_MOVE_ITERATOR(_Iter) (_Iter)
+#define _GLIBCXX_MAKE_MOVE_IF_NOEXCEPT_ITERATOR(_Iter) (_Iter)
+#endif // C++11
 
 #if __cpp_deduction_guides >= 201606
   // These helper traits are used for deduction guides
   // of associative containers.
-
-  // _GLIBCXX_RESOLVE_LIB_DEFECTS
-  // 4223. Deduction guides for maps are mishandling tuples and references
   template<typename _InputIterator>
-    using __iter_key_t = __remove_cvref_t<
-#ifdef __glibcxx_tuple_like // >= C++23
+    using __iter_key_t = remove_const_t<
+#if __glibcxx_tuple_like // >= C++23
       tuple_element_t<0, typename iterator_traits<_InputIterator>::value_type>>;
 #else
       typename iterator_traits<_InputIterator>::value_type::first_type>;
 #endif
 
   template<typename _InputIterator>
-    using __iter_val_t = __remove_cvref_t<
-#ifdef __glibcxx_tuple_like // >= C++23
-      tuple_element_t<1, typename iterator_traits<_InputIterator>::value_type>>;
+    using __iter_val_t
+#if __glibcxx_tuple_like // >= C++23
+      = tuple_element_t<1, typename iterator_traits<_InputIterator>::value_type>;
 #else
-      typename iterator_traits<_InputIterator>::value_type::second_type>;
+      = typename iterator_traits<_InputIterator>::value_type::second_type;
 #endif
 
   template<typename _T1, typename _T2>
