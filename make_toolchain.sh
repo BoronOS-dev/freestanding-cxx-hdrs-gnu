@@ -62,7 +62,7 @@ if [ ! -f binutils-$BINUTILSVERSION.tar.xz ]; then
 fi
 if [ ! -f gcc-$GCCVERSION.tar.xz ]; then
     curl -Lo gcc-$GCCVERSION.tar.xz https://ftp.gnu.org/gnu/gcc/gcc-$GCCVERSION/gcc-$GCCVERSION.tar.xz
-    b2sum gcc-$GCCVERSION.tar.xz | grep -q 1ce72346b1f531c89feb86b407e2c649151b506ffbd1a02d413411d36f7ede98fa9a1adf75dd941c01df5fe7e6bf151828b269eeb7c278315ca8004bff22eb7f
+    b2sum gcc-$GCCVERSION.tar.xz | grep -q 11c0e549b2e9b4bbbe4cd64782032d2ec783b3db8d4aa538ebd0a0c9760d8e521c32007891a608b081bc6dd353d4eb23030c5e2b9fe9a20c4894a8455dde47b6
 fi
 
 rm -rf build
